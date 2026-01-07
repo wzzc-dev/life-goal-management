@@ -33,6 +33,7 @@ import { IMenuItem } from "siyuan/types";
 
 import HelloExample from "@/hello.svelte";
 import SettingExample from "@/setting-example.svelte";
+import TaskPanel from "@/components/TaskPanel.svelte";
 
 import { SettingUtils } from "./libs/setting-utils";
 import { svelteDialog } from "./libs/dialog";
@@ -40,6 +41,7 @@ import { svelteDialog } from "./libs/dialog";
 const STORAGE_NAME = "menu-config";
 const TAB_TYPE = "custom_tab";
 const DOCK_TYPE = "dock_tab";
+const TASK_TAB_TYPE = "task_management_tab";
 
 export default class PluginSample extends Plugin {
 
@@ -77,6 +79,15 @@ export default class PluginSample extends Plugin {
 </symbol>
 <symbol id="iconSaving" viewBox="0 0 32 32">
 <path d="M20 13.333c0-0.733 0.6-1.333 1.333-1.333s1.333 0.6 1.333 1.333c0 0.733-0.6 1.333-1.333 1.333s-1.333-0.6-1.333-1.333zM10.667 12h6.667v-2.667h-6.667v2.667zM29.333 10v9.293l-3.76 1.253-2.24 7.453h-7.333v-2.667h-2.667v2.667h-7.333c0 0-3.333-11.28-3.333-15.333s3.28-7.333 7.333-7.333h6.667c1.213-1.613 3.147-2.667 5.333-2.667 1.107 0 2 0.893 2 2 0 0.28-0.053 0.533-0.16 0.773-0.187 0.453-0.347 0.973-0.427 1.533l3.027 3.027h2.893zM26.667 12.667h-1.333l-4.667-4.667c0-0.867 0.12-1.72 0.347-2.547-1.293 0.333-2.347 1.293-2.787 2.547h-8.227c-2.573 0-4.667 2.093-4.667 4.667 0 2.507 1.627 8.867 2.68 12.667h2.653v-2.667h8v2.667h2.68l2.067-6.867 3.253-1.093v-4.707z"></path>
+</symbol>
+<symbol id="iconTaskManagement" viewBox="0 0 32 32">
+<path d="M28 4h-24c-1.105 0-2 0.895-2 2v20c0 1.105 0.895 2 2 2h24c1.105 0 2-0.895 2-2v-20c0-1.105-0.895-2-2-2zM28 26h-24v-20h24v20z"></path>
+<path d="M8 10h16v2h-16v-2zM8 15h16v2h-16v-2zM8 20h12v2h-12v-2z"></path>
+</symbol>
+<symbol id="iconGoal" viewBox="0 0 32 32">
+<path d="M16 2c-7.732 0-14 6.268-14 14s6.268 14 14 14 14-6.268 14-14-6.268-14-14-14zM16 28c-6.627 0-12-5.373-12-12s5.373-12 12-12 12 5.373 12 12-5.373 12-12 12z"></path>
+<path d="M16 8c-4.411 0-8 3.589-8 8s3.589 8 8 8 8-3.589 8-8-3.589-8-8-8zM16 22c-3.309 0-6-2.691-6-6s2.691-6 6-6 6 2.691 6 6-2.691 6-6 6z"></path>
+<path d="M16 11v5l3.5 3.5"></path>
 </symbol>`);
 
         let tabDiv = document.createElement("div");
@@ -103,6 +114,30 @@ export default class PluginSample extends Plugin {
             }
         });
 
+        // 添加任务管理标签页
+        let taskTabDiv = document.createElement("div");
+        let taskApp = null;
+        this.addTab({
+            type: TASK_TAB_TYPE,
+            init() {
+                taskApp = new TaskPanel({
+                    target: taskTabDiv,
+                    props: {
+                        app: this.app
+                    }
+                });
+                this.element.appendChild(taskTabDiv);
+                console.log("Task panel initialized");
+            },
+            beforeDestroy() {
+                console.log("before destroy task tab:", TASK_TAB_TYPE);
+            },
+            destroy() {
+                taskApp?.$destroy();
+                console.log("destroy task tab:", TASK_TAB_TYPE);
+            }
+        });
+
         this.addCommand({
             langKey: "showDialog",
             hotkey: "⇧⌘O",
@@ -116,6 +151,23 @@ export default class PluginSample extends Plugin {
             hotkey: "⇧⌘M",
             globalCallback: () => {
                 console.log(this.getOpenedTab());
+            },
+        });
+
+        // 添加打开任务管理面板的命令
+        this.addCommand({
+            langKey: "openTaskPanel",
+            hotkey: "⌘⇧T",
+            globalCallback: () => {
+                openTab({
+                    app: this.app,
+                    custom: {
+                        icon: "iconGoal",
+                        title: this.i18n.taskManagement,
+                        data: {},
+                        id: this.name + TASK_TAB_TYPE
+                    },
+                });
             },
         });
 
@@ -339,24 +391,21 @@ export default class PluginSample extends Plugin {
     }
 
     onLayoutReady() {
-        const topBarElement = this.addTopBar({
-            icon: "iconFace",
-            title: this.i18n.addTopBarIcon,
+        // 添加任务管理顶部栏按钮
+        const taskTopBarElement = this.addTopBar({
+            icon: "iconGoal",
+            title: this.i18n.taskManagement,
             position: "right",
             callback: () => {
-                if (this.isMobile) {
-                    this.addMenu();
-                } else {
-                    let rect = topBarElement.getBoundingClientRect();
-                    // 如果被隐藏，则使用更多按钮
-                    if (rect.width === 0) {
-                        rect = document.querySelector("#barMore").getBoundingClientRect();
-                    }
-                    if (rect.width === 0) {
-                        rect = document.querySelector("#barPlugins").getBoundingClientRect();
-                    }
-                    this.addMenu(rect);
-                }
+                openTab({
+                    app: this.app,
+                    custom: {
+                        icon: "iconGoal",
+                        title: this.i18n.taskManagement,
+                        data: {},
+                        id: this.name + TASK_TAB_TYPE
+                    },
+                });
             }
         });
 

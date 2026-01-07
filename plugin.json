@@ -1,10 +1,10 @@
 {
-  "name": "plugin-sample-vite-svelte",
+  "name": "life-goal-management",
   "author": "frostime",
   "url": "https://github.com/siyuan-note/plugin-sample-vite-svelte",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "minAppVersion": "3.2.1",
-  "disabledInPublish": true,
+  "disabledInPublish": false,
   "backends": [
     "windows",
     "linux",
@@ -22,12 +22,12 @@
     "desktop-window"
   ],
   "displayName": {
-    "default": "Plugin sample with vite and svelte",
-    "zh_CN": "插件样例 vite + svelte 版"
+    "default": "Life Goal Management",
+    "zh_CN": "生活目标管理"
   },
   "description": {
-    "default": "SiYuan plugin sample with vite and svelte",
-    "zh_CN": "使用 vite 和 svelte 开发的思源插件样例"
+    "default": "A comprehensive goal management plugin for SiYuan Note with multi-level tasks, progress tracking, and real-time updates",
+    "zh_CN": "一个全面的目标管理插件，支持多级任务、进度跟踪和实时更新"
   },
   "readme": {
     "default": "README.md",
@@ -42,7 +42,13 @@
     ]
   },
   "keywords": [
-    "sample",
-    "示例"
+    "goal",
+    "task",
+    "management",
+    "progress",
+    "目标",
+    "任务",
+    "管理",
+    "进度"
   ]
 }

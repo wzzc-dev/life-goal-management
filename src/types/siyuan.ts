@@ -2,19 +2,19 @@
  * Copyright (c) 2024 by frostime. All Rights Reserved.
  * @Author       : frostime
  * @Date         : 2023-08-15 10:28:10
- * @FilePath     : /src/types/index.d.ts
+ * @FilePath     : /src/types/siyuan.d.ts
  * @LastEditTime : 2024-06-08 20:50:53
  * @Description  : Frequently used data structures in SiYuan
  */
 
 
-type DocumentId = string;
-type BlockId = string;
-type NotebookId = string;
-type PreviousID = BlockId;
-type ParentID = BlockId | DocumentId;
+export type DocumentId = string;
+export type BlockId = string;
+export type NotebookId = string;
+export type PreviousID = BlockId;
+export type ParentID = BlockId | DocumentId;
 
-type Notebook = {
+export type Notebook = {
     id: NotebookId;
     name: string;
     icon: string;
@@ -22,7 +22,7 @@ type Notebook = {
     closed: boolean;
 }
 
-type NotebookConf = {
+export type NotebookConf = {
     name: string;
     closed: boolean;
     refCreateSavePath: string;
@@ -31,7 +31,7 @@ type NotebookConf = {
     dailyNoteTemplatePath: string;
 }
 
-type BlockType = 
+export type BlockType =
     | 'd'
     | 'p'
     | 'query_embed'
@@ -51,9 +51,9 @@ type BlockType =
     | 'audio';
 
 
-type BlockSubType = "d1" | "d2" | "s1" | "s2" | "s3" | "t1" | "t2" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "table" | "task" | "toggle" | "latex" | "quote" | "html" | "code" | "footnote" | "cite" | "collection" | "bookmark" | "attachment" | "comment" | "mindmap" | "spreadsheet" | "calendar" | "image" | "audio" | "video" | "other";
+export type BlockSubType = "d1" | "d2" | "s1" | "s2" | "s3" | "t1" | "t2" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "table" | "task" | "toggle" | "latex" | "quote" | "html" | "code" | "footnote" | "cite" | "collection" | "bookmark" | "attachment" | "comment" | "mindmap" | "spreadsheet" | "calendar" | "image" | "audio" | "video" | "other";
 
-type Block = {
+export type Block = {
     id: BlockId;
     parent_id?: BlockId;
     root_id: DocumentId;
@@ -71,8 +71,8 @@ type Block = {
     length: number;
     type: BlockType;
     subtype: BlockSubType;
-    /** string of { [key: string]: string } 
-     * For instance: "{: custom-type=\"query-code\" id=\"20230613234017-zkw3pr0\" updated=\"20230613234509\"}" 
+    /** string of { [key: string]: string }
+     * For instance: "{: custom-type=\"query-code\" id=\"20230613234017-zkw3pr0\" updated=\"20230613234509\"}"
      */
     ial?: string;
     sort: number;
@@ -80,7 +80,7 @@ type Block = {
     updated: string;
 }
 
-type doOperation = {
+export type doOperation = {
     action: string;
     data: string;
     id: BlockId;
@@ -89,18 +89,22 @@ type doOperation = {
     retData: null;
 }
 
-interface Window {
-    siyuan: {
-        config: any;
-        notebooks: any;
-        menus: any;
-        dialogs: any;
-        blockPanels: any;
-        storage: any;
-        user: any;
-        ws: any;
-        languages: any;
-        emojis: any;
-    };
-    Lute: any;
+declare global {
+    interface Window {
+        siyuan: {
+            config: any;
+            notebooks: any;
+            menus: any;
+            dialogs: any;
+            blockPanels: any;
+            storage: any;
+            user: any;
+            ws: any;
+            languages: any;
+            emojis: any;
+        };
+        Lute: any;
+    }
 }
+
+export type App = any;
