@@ -84,7 +84,8 @@ function taskToMarkdown(task: Task): string {
     const tagsStr = task.tags && task.tags.length > 0 ? ` 🏷️ ${task.tags.join(', ')}` : '';
     const hoursStr = task.estimatedHours ? ` ⏱️ ${task.estimatedHours}h` : '';
 
-    let md = `${statusIcon} ${priorityEmoji} ${task.title}${deadlineStr}${tagsStr}${hoursStr}\n`;
+    // 添加列表项前缀 - 确保被解析为列表项任务
+    let md = `- ${statusIcon} ${priorityEmoji} ${task.title}${deadlineStr}${tagsStr}${hoursStr}\n`;
 
     // 添加自定义属性（包括 description）
     let ial = '{:';
@@ -454,8 +455,9 @@ export async function getTasks(
     filter?: TaskFilter,
     sort?: TaskSort
 ): Promise<Task[]> {
-    // let sqlQuery = 'SELECT * FROM blocks WHERE type = "l" AND (content LIKE "[%" OR content LIKE "- [%")';
-    let sqlQuery = 'SELECT * FROM blocks WHERE type = "l" ';
+    // 查询列表项任务块（type = "i"）和列表块（type = "l"）
+    // 列表项任务对应块类型 "i"，列表块对应块类型 "l"
+    let sqlQuery = 'SELECT * FROM blocks WHERE (type = "i" OR type = "l") ';
     if (notebookId) {
         sqlQuery += ` AND box = "${notebookId}"`;
     }
@@ -488,7 +490,13 @@ export async function getTasks(
         }
     }
 
+    // // 添加额外的条件：必须有任务相关的属性
+    // sqlQuery += ` AND (ial LIKE "%status=%" OR ial LIKE "%priority=%" OR ial LIKE "%category=%")`;
+
+    // console.log('[getTasks] SQL查询:', sqlQuery);
+    
     const blocks = await sql(sqlQuery);
+    console.log('[getTasks] 查询结果数量:', blocks?.length || 0);
     const tasks: Task[] = [];
 
     for (const block of blocks) {
@@ -501,17 +509,32 @@ export async function getTasks(
         }
         
         // 检查是否是有效的任务块
-        // 必须有 id 属性,且内容以任务复选框开头: [ ] 或 [x]
-        if (block.ial && block.ial.includes('id=')) {
-            // const content = block.content || '';
-            // // 检查是否以任务复选框开头: [ ] 或 [x]，可能前面有 - 空格
-            // if (content.match(/^(- )?\[[x\s]\]/)) {
-            // console.log('block:', block);
+        // 放宽条件：只要有任务相关属性就认为是任务块
+        if (block.ial && 
+            (
+             block.ial.includes('id=') || 
+             block.ial.includes('status=') || 
+             block.ial.includes('priority=') || 
+             block.ial.includes('category='))) {
+            
+            console.log('[getTasks] 找到任务块:', {
+                id: block.id, 
+                type: block.type, 
+                content: block.content?.substring(0, 50), 
+                ial: block.ial
+            });
+            
+            try {
                 const task = markdownToTask(block);
                 tasks.push(task);
-            // }
+            } catch (err) {
+                console.warn(`解析任务块 ${block.id} 时出错:`, err);
+                // 继续处理其他块
+            }
         }
     }
+    
+    console.log('[getTasks] 最终解析出的任务数量:', tasks.length);
 
     // 应用排序
     if (sort) {
