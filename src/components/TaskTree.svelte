@@ -8,6 +8,7 @@
     import { TaskPriority, TaskStatus } from '@/types';
     import { getTasks, getTaskStats, deleteTask, createTask } from '@/services/taskService';
     import TaskItem from './TaskItem.svelte';
+    import { inputDialogSync } from '@/libs/dialog';
 
     export let notebookId: string | undefined;
     export let app: App;
@@ -197,18 +198,30 @@
 
     async function handleAddChild(event: any) {
         const parentId = event.detail;
-        const title = prompt('请输入子任务标题:');
+        console.log('[handleAddChild] 开始添加子任务', { parentId });
+
+        const title = await inputDialogSync({
+            title: '添加子任务',
+            placeholder: '请输入子任务标题',
+            width: '520px',
+            height: '200px'
+        });
+
+        console.log('[handleAddChild] 用户输入:', title);
+
         if (title && title.trim()) {
             try {
-                await createTask(notebookId || '', '/', {
+                await createTask(notebookId || '', selectedPath, {
                     parentId,
                     title: title.trim()
                 });
                 await loadTasks();
             } catch (err) {
                 error = err instanceof Error ? err.message : '创建子任务失败';
-                console.error('Error creating child task:', err);
+                console.error('[handleAddChild] Error creating child task:', err);
             }
+        } else {
+            console.log('[handleAddChild] 用户取消或输入为空');
         }
     }
 
@@ -227,17 +240,32 @@
     }
 
     async function createNewRootTask() {
-        const title = prompt('请输入新任务标题:');
+        console.log('[createNewRootTask] 开始创建根任务', { notebookId, selectedPath });
+
+        const title = await inputDialogSync({
+            title: '新建任务',
+            placeholder: '请输入任务标题',
+            width: '520px',
+            height: '200px'
+        });
+
+        console.log('[createNewRootTask] 用户输入的标题:', title);
+
         if (title && title.trim()) {
             try {
-                await createTask(notebookId || '', '/', {
+                console.log('[createNewRootTask] 调用 createTask');
+                await createTask(notebookId || '', selectedPath, {
                     title: title.trim()
                 });
+                console.log('[createNewRootTask] 任务创建完成,开始加载任务列表');
                 await loadTasks();
+                console.log('[createNewRootTask] 任务列表加载完成');
             } catch (err) {
                 error = err instanceof Error ? err.message : '创建任务失败';
-                console.error('Error creating task:', err);
+                console.error('[createNewRootTask] Error creating task:', err);
             }
+        } else {
+            console.log('[createNewRootTask] 用户取消或输入为空');
         }
     }
 

@@ -17,8 +17,8 @@
     let isResizing = false;
 
     // 路径选择相关
-    let selectedPath = '/';
-    let pathInput = '/';
+    let selectedPath = '/目标';
+    let pathInput = "/目标";
     let showPathSelector = false;
     let folders: string[] = [];
     let pathError: string | null = null;
@@ -33,8 +33,8 @@
     // 监听笔记本变化
     $: if (currentNotebookId) {
         loadAvailablePaths();
-        selectedPath = '/';
-        pathInput = '/';
+        selectedPath = '/目标';
+        pathInput = '/目标';
         pathError = null;
         isValidPath = true;
     }
@@ -69,7 +69,7 @@
 
         try {
             // 获取所有可能的路径（这里简化处理，实际可以从文件树获取）
-            folders = ['/', '/个人', '/工作', '/学习', '/目标', '/任务'];
+            folders = ['/目标', '/个人', '/工作', '/学习',  '/任务'];
         } catch (error) {
             console.error('Error loading paths:', error);
         }
@@ -163,6 +163,12 @@
         // 导入功能待实现
         console.log('Import tasks');
     }
+
+    function handleDialogKeydown(event: KeyboardEvent) {
+        if (event.key === 'Escape') {
+            showPathSelector = false;
+        }
+    }
 </script>
 
 <div class="task-panel" style="width: {panelWidth}px">
@@ -205,8 +211,9 @@
 
     <!-- 路径选择器弹窗 -->
     {#if showPathSelector}
-        <div class="path-selector-overlay" on:click={() => showPathSelector = false} role="dialog" aria-modal="true" aria-labelledby="path-selector-title">
-            <div class="path-selector" on:click|stopPropagation>
+        <div class="path-selector-overlay" on:click={(e) => { if (e.target === e.currentTarget) showPathSelector = false; }} role="presentation">
+            <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
+            <div class="path-selector" on:keydown={handleDialogKeydown} tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="path-selector-title">
                 <div class="path-selector__header">
                     <h3 id="path-selector-title">📂 选择目标文件夹</h3>
                     <button
@@ -415,7 +422,8 @@
     </div>
 
     <!-- 调整大小手柄 -->
-    <div class="task-panel__resizer" on:mousedown={startResize}></div>
+    <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
+    <div class="task-panel__resizer" on:mousedown={startResize} role="separator" aria-orientation="vertical" aria-label="调整面板大小" tabindex="-1"></div>
 </div>
 
 <style>
