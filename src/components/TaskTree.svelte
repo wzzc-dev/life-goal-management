@@ -51,7 +51,7 @@
         error = null;
         try {
             tasks = await getTasks(notebookId, { ...filter, path: selectedPath });
-            stats = await getTaskStats(notebookId);
+            stats = await getTaskStats(notebookId, { ...filter, path: selectedPath });
 
             // 提取所有类别
             const categorySet = new Set<string>();
@@ -165,7 +165,7 @@
         applyFilterAndSort();
 
         // 重新加载统计
-        getTaskStats(notebookId).then(newStats => {
+        getTaskStats(notebookId, { ...filter, path: selectedPath }).then(newStats => {
             stats = newStats;
         });
     }

@@ -84,8 +84,17 @@ function taskToMarkdown(task: Task): string {
     const tagsStr = task.tags && task.tags.length > 0 ? ` 🏷️ ${task.tags.join(', ')}` : '';
     const hoursStr = task.estimatedHours ? ` ⏱️ ${task.estimatedHours}h` : '';
 
-    // 添加列表项前缀 - 确保被解析为列表项任务
-    let md = `- ${statusIcon} ${priorityEmoji} ${task.title}${deadlineStr}${tagsStr}${hoursStr}\n`;
+    // 根据是否有父任务决定格式
+    // 根任务：添加列表项前缀 "- "
+    // 子任务：添加两个空格缩进和列表项前缀 "  - "
+    let md: string;
+    if (task.parentId && task.parentId.trim() !== '') {
+        // 子任务：两个空格缩进 + 列表项标记
+        md = `  - ${statusIcon} ${priorityEmoji} ${task.title}${deadlineStr}${tagsStr}${hoursStr}\n`;
+    } else {
+        // 根任务：列表项标记
+        md = `- ${statusIcon} ${priorityEmoji} ${task.title}${deadlineStr}${tagsStr}${hoursStr}\n`;
+    }
 
     // 添加自定义属性（包括 description）
     let ial = '{:';
@@ -288,12 +297,15 @@ export async function createTask(
     
     // 如果有父任务ID,插入到父任务下作为子任务
     if (task.parentId) {
-        console.log('[createTask] 插入子任务, 父任务ID:', task.parentId);
-        const response = await insertBlock('markdown', md, undefined, undefined, task.parentId);
-        // 从响应中提取新块的ID
-        if (response && response.length > 0 && response[0].doOperations.length > 0) {
-            actualBlockId = response[0].doOperations[0].id;
-        }
+        // console.log('[createTask] 插入子任务, 父任务ID:', task.parentId);
+        // const response = await insertBlock('markdown', md, undefined, undefined, task.parentId);
+        // // 从响应中提取新块的ID
+        // if (response && response.length > 0 && response[0].doOperations.length > 0) {
+        //     actualBlockId = response[0].doOperations[0].id;
+        // }
+        const result = await addChildTask(task.parentId, task);
+        console.log('[createTask] 添加子任务结果:', result);
+        actualBlockId = result.id;
     } else {
         // 否则插入到文档末尾
         console.log('[createTask] 插入任务到文档末尾, 文档ID:', docId);
@@ -457,7 +469,7 @@ export async function getTasks(
 ): Promise<Task[]> {
     // 查询列表项任务块（type = "i"）和列表块（type = "l"）
     // 列表项任务对应块类型 "i"，列表块对应块类型 "l"
-    let sqlQuery = 'SELECT * FROM blocks WHERE (type = "i" OR type = "l") ';
+    let sqlQuery = 'SELECT * FROM blocks WHERE type = "i"';
     if (notebookId) {
         sqlQuery += ` AND box = "${notebookId}"`;
     }
@@ -572,8 +584,8 @@ export async function getTasks(
 /**
  * 获取任务统计
  */
-export async function getTaskStats(notebookId?: string): Promise<TaskStats> {
-    const tasks = await getTasks(notebookId);
+export async function getTaskStats(notebookId?: string, filter?: TaskFilter): Promise<TaskStats> {
+    const tasks = await getTasks(notebookId, filter);
     const stats: TaskStats = {
         total: tasks.length,
         completed: 0,
@@ -636,8 +648,7 @@ export async function addChildTask(
     };
 
     const md = taskToMarkdown(newTask);
-    const response = await insertBlock('markdown', md, undefined, undefined, parentBlockId);
-    
+    const response = await appendBlock('markdown', md, parentBlockId);
     let actualBlockId: string;
     // 从响应中提取新块的ID
     if (response && response.length > 0 && response[0].doOperations.length > 0) {
